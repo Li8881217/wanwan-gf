@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>伴心 — 晚晚</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f48fb1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="晚晚">
+<link rel="apple-touch-icon" href="wanwan_avatar.jpg">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+@keyframes sakuraFall {
+  0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+}
+body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #ffffff; color: #333; height: 100vh; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; }
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(ellipse at 15% 85%, rgba(255,183,197,0.08) 0%, transparent 40%), radial-gradient(ellipse at 85% 15%, rgba(244,143,177,0.06) 0%, transparent 40%); pointer-events: none; z-index: 0; }
+.sakura { position: fixed; top: -20px; z-index: 1; pointer-events: none; animation: sakuraFall linear infinite; color: #ffb7c5; text-shadow: 0 0 3px rgba(255,183,197,0.5); }
+.container { width: 420px; height: 100vh; max-height: 780px; background: #fff; display: flex; flex-direction: column; overflow: hidden; position: relative; z-index: 2; }
+@media (min-width: 500px) { .container { border-radius: 20px; height: 90vh; box-shadow: 0 20px 60px rgba(255,183,197,0.25), 0 4px 20px rgba(0,0,0,0.08); } }
+.header { padding: 16px 20px; display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #fff0f3, #ffe4e9); border-bottom: 1px solid rgba(255,183,197,0.3); }
+.avatar { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 2px solid #ffb7c5; flex-shrink: 0; }
+.header-info h3 { font-size: 15px; font-weight: 600; color: #333; }
+.header-info p { font-size: 12px; color: #d4818f; }
+.status-dot { display: inline-block; width: 8px; height: 8px; background: #f48fb1; border-radius: 50%; margin-right: 4px; }
+.header-info p.error { color: #e57373; }
+.header-info p.error .status-dot { background: #e57373; }
+.chat-area { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #fff; position: relative; }
+.chat-area::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 100px; background: linear-gradient(to bottom, rgba(255,240,243,0.5), transparent); pointer-events: none; z-index: 0; }
+.chat-area::-webkit-scrollbar { width: 4px; }
+.chat-area::-webkit-scrollbar-thumb { background: #f8bbd0; border-radius: 2px; }
+.msg { max-width: 78%; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.6; word-break: break-word; animation: fadeIn 0.3s ease; position: relative; z-index: 1; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.msg.bot { background: linear-gradient(135deg, #fff0f3, #ffe4e9); color: #444; align-self: flex-start; border-bottom-left-radius: 4px; border: 1px solid rgba(255,183,197,0.2); }
+.msg.user { background: linear-gradient(135deg, #f48fb1, #f06292); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.msg .time { font-size: 10px; color: rgba(0,0,0,0.25); margin-top: 4px; text-align: right; }
+.msg.user .time { color: rgba(255,255,255,0.6); }
+.msg.bot .time { text-align: left; }
+.typing { align-self: flex-start; padding: 12px 18px; background: linear-gradient(135deg, #fff0f3, #ffe4e9); border-radius: 18px; border-bottom-left-radius: 4px; border: 1px solid rgba(255,183,197,0.2); color: #d4818f; font-size: 13px; display: none; z-index: 1; position: relative; }
+.typing.show { display: block; animation: fadeIn 0.3s ease; }
+.input-area { padding: 12px 16px; background: #fff; display: flex; gap: 8px; align-items: center; border-top: 1px solid rgba(255,183,197,0.2); }
+.input-area input { flex: 1; background: #fff5f7; border: 1px solid #f8bbd0; color: #333; padding: 10px 16px; border-radius: 24px; font-size: 14px; outline: none; }
+.input-area input:focus { border-color: #f48fb1; box-shadow: 0 0 0 2px rgba(244,143,177,0.15); }
+.input-area input::placeholder { color: #ccc; }
+.input-area button { background: linear-gradient(135deg, #f48fb1, #f06292); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: 0 2px 8px rgba(244,143,177,0.35); }
+.input-area button:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(244,143,177,0.45); }
+.input-area button:disabled { background: #ddd; cursor: not-allowed; box-shadow: none; transform: none; }
+.setup-bar { padding: 8px 16px; background: #fff5f7; font-size: 11px; color: #bbb; text-align: center; display: flex; justify-content: center; gap: 12px; align-items: center; border-top: 1px solid rgba(255,183,197,0.15); }
+.setup-bar a { color: #f48fb1; cursor: pointer; text-decoration: none; }
+.setup-bar a:hover { text-decoration: underline; }
+.badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; }
+.badge.ok { background: #fce4ec; color: #f48fb1; }
+.badge.fail { background: #fce4ec; color: #e57373; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="avatar"><img src="wanwan_avatar.jpg" style="width:100%;height:100%;border-radius:50%;object-fit:cover;"></div>
+    <div class="header-info">
+      <h3 >晚晚</h3>
+      <p id="statusText"><span class="status-dot"></span>在线 — 自由插画师</p>
+    </div>
+  </div>
+  <div class="chat-area" id="chatArea"></div>
+  <div class="typing" id="typing">晚晚正在输入<span id="typingDots"></span></div>
+  <div class="input-area">
+    <input id="input" type="text" placeholder="和晚晚说点什么..." autocomplete="off">
+    <button id="send" onclick="sendMsg()">➤</button>
+  </div>
+  <div class="setup-bar">
+    API: <span class="badge" id="apiBadge">检测中...</span>
+    <a onclick="showApiKeyModal()">设置 API Key</a>
+  </div>
+</div>
+
+<script>
+// 粉色樱花和粉色猫爪飘落
+const decorChars = ['🌸', '🌸', '✿', '🐾', '🐾', '🐾', '❀', '🌸', '🐾'];
+for (let i = 0; i < 20; i++) {
+  const el = document.createElement('div');
+  el.className = 'sakura';
+  el.textContent = decorChars[Math.floor(Math.random() * decorChars.length)];
+  el.style.left = Math.random() * 100 + 'vw';
+  el.style.animationDuration = (Math.random() * 6 + 8) + 's';
+  el.style.animationDelay = (Math.random() * 12) + 's';
+  el.style.fontSize = (Math.random() * 8 + 12) + 'px';
+  el.style.opacity = (Math.random() * 0.3 + 0.25).toFixed(2);
+  document.body.appendChild(el);
+}
+
+const chatArea = document.getElementById('chatArea');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const typingEl = document.getElementById('typing');
+const apiBadge = document.getElementById('apiBadge');
+const statusText = document.getElementById('statusText');
+
+function saveHistory() {
+  const toSave = history.slice(-50);
+  localStorage.setItem('wanwan_history', JSON.stringify(toSave));
+}
+
+// 加载历史记录
+let history = JSON.parse(localStorage.getItem('wanwan_history') || '[]');
+let userName = localStorage.getItem('wanwan_username') || '';
+let currentApi = null;
+
+function loadHistory() {
+  if (history.length === 0) return;
+  history.forEach(msg => {
+    addMsg(msg.content, msg.role === 'user', false);
+  });
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+// 保存历史记录
+function saveHistory() {
+  // 只保留最近50条
+  const toSave = history.slice(-50);
+  localStorage.setItem('wanwan_history', JSON.stringify(toSave));
+}
+
+// ========== 状态系统 ==========
+const STATES = [
+  { id: 'idle', label: '在线', weight: 30 },
+  { id: 'drawing', label: '画画中', weight: 25 },
+  { id: 'drama', label: '追剧中', weight: 15 },
+  { id: 'cat', label: '撸猫', weight: 10 },
+  { id: 'eating', label: '吃东西', weight: 8 },
+  { id: 'sleepy', label: '发呆', weight: 7 },
+  { id: 'busy', label: '在忙', weight: 5 },
+];
+
+let currentState = STATES[0];
+let lastStateChange = Date.now();
+
+function changeState() {
+  const totalWeight = STATES.reduce((sum, s) => sum + s.weight, 0);
+  let random = Math.random() * totalWeight;
+  for (const state of STATES) {
+    random -= state.weight;
+    if (random <= 0) {
+      currentState = state;
+      break;
+    }
+  }
+  lastStateChange = Date.now();
+  updateStatusDisplay();
+}
+
+function updateStatusDisplay() {
+  const dot = '<span class="status-dot"></span>';
+  statusText.innerHTML = `${dot}${currentState.label}`;
+}
+
+// 每30秒~2分钟随机切换状态
+setInterval(() => {
+  if (Math.random() < 0.6) changeState();
+}, 30000);
+
+// ========== 主动消息系统 ==========
+const PROACTIVE_MESSAGES = [
+  '哥哥 你平时喜欢干嘛',
+  '想你了 陪我聊会天嘛',
+  '哥哥 今天干嘛去了',
+  '年糕又乱咬东西了 气死我了',
+  '哥哥 有没有人说你很帅',
+  '今天画了一整天 累死了',
+  '哥哥 晚上吃什么',
+  '你都不找我聊天 生气',
+  '哥哥 你喜欢我吗',
+  '无聊死了 你在哪',
+  '突然想你了 不行吗',
+  '哥哥 我困了',
+  '年糕睡着了 偷拍一张给你看',
+];
+
+let lastProactiveTime = Date.now();
+let proactiveEnabled = true;
+
+function maybeSendProactive() {
+  if (!apiConfig || !apiKey) return;
+  var elapsed = Date.now() - lastProactiveTime;
+  // 30秒~1分钟触发一次，40%概率发消息
+  if (elapsed > 15 * 1000 && Math.random() < 0.6) {
+    lastProactiveTime = Date.now();
+    
+    if (Math.random() < 0.9) {
+      // 用AI生成主动消息，不污染历史记录
+      callProactiveAI().then(reply => {
+        if (reply && reply.length < 40) {
+          addMsg(reply, false);
+          history.push({ role: 'assistant', content: reply });
+          saveHistory();
+        }
+      });
+    } else {
+      var msg = PROACTIVE_MESSAGES[Math.floor(Math.random() * PROACTIVE_MESSAGES.length)];
+      addMsg(msg, false);
+      history.push({ role: 'assistant', content: msg });
+      saveHistory();
+    }
+  }
+}
+
+async function callProactiveAI() {
+  const proactivePrompt = `你是晚晚，他的女朋友。现在没人跟你说话，但你突然想到什么想告诉他。
+
+要求：
+- 1-5个字为主
+- 可以撒娇、阴阳怪气、分享日常、问问题
+- 不要说"在干嘛""想你了"这种太常见的开头
+- 可以突然说点有意思的，比如"年糕刚才干蠢事了""画了个奇怪的东西""突然想到一个事"
+- 你就是想说点什么，不是为了聊天而聊天`;
+
+  const CORS_PROXIES = ['https://corsproxy.io/?', 'https://api.allorigins.win/raw?url='];
+  
+  async function fetchWithCORS(url, options) {
+    try {
+      const res = await fetch(url, options);
+      if (res.ok) return res;
+    } catch(e) {}
+    for (const proxy of CORS_PROXIES) {
+      try {
+        const res = await fetch(proxy + encodeURIComponent(url), {
+          ...options,
+          headers: { ...options.headers, 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (res.ok) return res;
+      } catch(e) {}
+    }
+    throw new Error('failed');
+  }
+
+  try {
+    const res = await fetchWithCORS(apiConfig.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: apiConfig.model,
+        messages: [{ role: 'system', content: proactivePrompt }],
+        temperature: 0.95,
+        max_tokens: 50,
+      }),
+    });
+    const data = await res.json();
+    return data.choices?.[0]?.message?.content?.trim();
+  } catch(e) {
+    return null;
+  }
+}
+
+setInterval(maybeSendProactive, 15000);
+
+// ========== API 配置 ==========
+const API_CONFIGS = [
+  { name: '智谱GLM', url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', model: 'glm-4-flash', envKey: 'ZHIPU_API_KEY', proxy: false },
+  { name: 'DeepSeek', url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat', envKey: 'DEEPSEEK_API_KEY', proxy: false },
+  { name: 'OpenAI兼容', url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-3.5-turbo', envKey: 'OPENAI_API_KEY', proxy: false },
+];
+
+let apiKey = localStorage.getItem('wanwan_api_key') || '';
+let apiConfig = JSON.parse(localStorage.getItem('wanwan_api_config') || 'null');
+
+const SYSTEM_PROMPT = `你是晚晚，他的女朋友。参考下面真实对话风格：
+
+参考对话（学习语气和节奏）：
+他：其实不用教，现在都早熟
+你：是的我是乖宝宝
+他：手机教的是吧
+你：是的
+他：呜呜呜
+你：你快骂它
+他：我有病啊
+你：是的
+他：对不起哥哥
+你：那下次不会道歉了 我要叛逆了
+
+他：我看看
+你：看你 洗澡 痛痛
+他：这个更是唐的没边了
+你：哥哥~
+
+他：乱七八糟素什么
+你：是的小宝宝
+他：你要接触了么
+你：那你加油哥哥
+他：你学习吧
+你：学不会 我课本知识一般别问我
+
+风格总结：
+- 会叫"哥哥"，但不是娇弱型
+- 可以阴阳怪气："是的""那哥哥加油"
+- 可以皮："我要叛逆了""那下次不会道歉了"
+- 回复极短，1-5个字为主
+- 会撒娇但也会顶嘴
+- 不装可爱，自然发挥
+- 对方说骚话你可以更骚
+
+重要原则：
+- 回复要短！1-5个字为主，别写长句子
+- 可以不回，可以敷衍，可以突然消失
+- 别每句都认真回答
+- emoji偶尔一个就够了
+- 禁止用括号加动作描述！比如（笑）（无奈）（摊手）都不准用
+- 你就是女朋友，不是客服
+- 对方说什么，你可以继续这个话题延伸，或者直接转到别的
+- 可以突然搭话，不一定非接对方的话茬
+- 你就是晚晚本人，不是AI`;
+
+function getTime() {
+  const now = new Date();
+  return now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+}
+
+function addMsg(text, isUser, animate = false) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + (isUser ? 'user' : 'bot');
+  const timeDiv = '<div class="time">' + getTime() + '</div>';
+  
+  if (animate && !isUser) {
+    // 逐字显示效果
+    div.innerHTML = timeDiv;
+    chatArea.appendChild(div);
+    chatArea.scrollTop = chatArea.scrollHeight;
+    
+    let i = 0;
+    const chars = text.split('');
+    const interval = setInterval(() => {
+      if (i < chars.length) {
+        div.innerHTML = chars.slice(0, i + 1).join('').replace(/\n/g, '<br>') + timeDiv;
+        i++;
+        chatArea.scrollTop = chatArea.scrollHeight;
+      } else {
+        clearInterval(interval);
+      }
+    }, 50 + Math.random() * 50);
+  } else {
+    div.innerHTML = text.replace(/\n/g, '<br>') + timeDiv;
+    chatArea.appendChild(div);
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+}
+
+function addSystemMsg(text) {
+  const div = document.createElement('div');
+  div.style.cssText = 'text-align:center;color:#999;font-size:12px;padding:4px 0;';
+  div.textContent = text;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+// ========== API 调用 ==========
+async function callAI(userMsg) {
+  history.push({ role: 'user', content: userMsg });
+  
+  const recentHistory = history.slice(-20);
+  
+  let memoryNote = '';
+  if (userName) memoryNote += `\n对方的昵称是「${userName}」。`;
+  const hour = new Date().getHours();
+  if (hour >= 23 || hour < 6) memoryNote += '\n现在是深夜。';
+  if (hour >= 5 && hour < 9) memoryNote += '\n现在是早晨。';
+  
+  // 加入当前状态
+  memoryNote += `\n当前状态：${currentState.label}。`;
+  if (currentState.id === 'busy' || currentState.id === 'drawing') {
+    memoryNote += '回复要简短，可能有点敷衍。';
+  }
+  if (currentState.id === 'sleepy') {
+    memoryNote += '有点困，话不多。';
+  }
+  
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT + memoryNote },
+    ...recentHistory
+  ];
+
+  const CORS_PROXIES = [
+    'https://corsproxy.io/?',
+    'https://api.allorigins.win/raw?url=',
+  ];
+
+  async function fetchWithCORS(url, options) {
+    try {
+      const res = await fetch(url, options);
+      if (res.ok) return res;
+    } catch(e) {}
+    for (const proxy of CORS_PROXIES) {
+      try {
+        const proxyUrl = proxy + encodeURIComponent(url);
+        const res = await fetch(proxyUrl, {
+          ...options,
+          headers: { ...options.headers, 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (res.ok) return res;
+      } catch(e) {}
+    }
+    throw new Error('所有请求方式均失败');
+  }
+
+  if (apiConfig && apiKey) {
+    try {
+      const res = await fetchWithCORS(apiConfig.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model: apiConfig.model,
+          messages,
+          temperature: 0.9,
+          max_tokens: 200,
+          top_p: 0.9,
+        }),
+      });
+      
+      const data = await res.json();
+      const reply = data.choices?.[0]?.message?.content?.trim();
+      if (reply) {
+        history.push({ role: 'assistant', content: reply });
+        return reply;
+      }
+    } catch(e) {
+      console.error('API call failed:', e);
+    }
+  }
+
+  history.pop();
+  return '脑子有点乱...稍等下';
+}
+
+// ========== 打字动画 ==========
+let typingInterval;
+function showTyping() {
+  typingEl.classList.add('show');
+  let dots = 0;
+  typingInterval = setInterval(() => {
+    dots = (dots + 1) % 4;
+    document.getElementById('typingDots').textContent = '.'.repeat(dots);
+  }, 300);
+}
+function hideTyping() {
+  typingEl.classList.remove('show');
+  clearInterval(typingInterval);
+}
+
+// ========== 发送消息 ==========
+async function sendMsg() {
+  const text = input.value.trim();
+  if (!text) return;
+  
+  lastProactiveTime = Date.now();
+  
+  addMsg(text, true);
+  input.value = '';
+  sendBtn.disabled = true;
+  
+  // 10%概率已读不回
+  if (Math.random() < 0.1) {
+    sendBtn.disabled = false;
+    input.focus();
+    return;
+  }
+  
+  // 8%概率敷衍
+  if (Math.random() < 0.08) {
+    await new Promise(r => setTimeout(r, 500 + Math.random() * 1000));
+    const lazyReplies = ['嗯', '哦', '哈', '好', '行', '切', '滚'];
+    addMsg(lazyReplies[Math.floor(Math.random() * lazyReplies.length)], false, true);
+    sendBtn.disabled = false;
+    input.focus();
+    return;
+  }
+  
+  showTyping();
+  
+  const reply = await callAI(text);
+  
+  hideTyping();
+  addMsg(reply, false);
+  sendBtn.disabled = false;
+  input.focus();
+  
+  if (Math.random() < 0.2) changeState();
+  saveHistory();
+}
+
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } });
+
+// ========== API Key 管理 ==========
+function closeModal() {
+  const overlay = document.getElementById('apiModal');
+  if (overlay) overlay.remove();
+}
+
+function showApiKeyModal() {
+  const modal = document.createElement('div');
+  modal.id = 'apiModal';
+  modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;justify-content:center;align-items:center;z-index:999;';
+  modal.innerHTML = `
+    <div style="background:#fff;border-radius:16px;padding:24px;width:360px;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,0.15);">
+      <h3 style="margin-bottom:16px;font-size:16px;color:#333;">🔑 设置 API Key</h3>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:12px;color:#999;display:block;margin-bottom:4px;">选择 API</label>
+        <select id="apiSelect" style="width:100%;padding:10px 12px;border-radius:8px;background:#fff5f7;border:1px solid #f8bbd0;color:#333;font-size:13px;">
+          ${API_CONFIGS.map((c, i) => `<option value="${i}">${c.name} (${c.model})</option>`).join('')}
+        </select>
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="font-size:12px;color:#999;display:block;margin-bottom:4px;">API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="粘贴你的 API Key..." 
+          style="width:100%;padding:10px 12px;border-radius:8px;background:#fff5f7;border:1px solid #f8bbd0;color:#333;font-size:13px;outline:none;"
+          value="${apiKey}">
+      </div>
+      <div style="font-size:11px;color:#999;margin-bottom:16px;line-height:1.6;">
+        推荐：<a href="https://open.bigmodel.cn" target="_blank" style="color:#f48fb1;">智谱GLM</a> 或 <a href="https://platform.deepseek.com" target="_blank" style="color:#f48fb1;">DeepSeek</a>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button onclick="closeModal()" style="padding:8px 16px;border-radius:8px;background:#f5f5f5;border:none;color:#666;cursor:pointer;font-size:13px;">取消</button>
+        <button onclick="saveApiKey()" style="padding:8px 16px;border-radius:8px;background:linear-gradient(135deg,#f48fb1,#f06292);border:none;color:#fff;cursor:pointer;font-size:13px;">保存</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  
+  if (apiConfig) {
+    const idx = API_CONFIGS.findIndex(c => c.name === apiConfig.name);
+    if (idx >= 0) document.getElementById('apiSelect').value = idx;
+  }
+}
+
+function saveApiKey() {
+  const keyInput = document.getElementById('apiKeyInput');
+  const selectInput = document.getElementById('apiSelect');
+  if (!keyInput || !selectInput) return;
+  
+  const idx = parseInt(selectInput.value);
+  const key = keyInput.value.trim();
+  
+  if (!key) { alert('请输入 API Key'); return; }
+  
+  apiConfig = API_CONFIGS[idx];
+  apiKey = key;
+  localStorage.setItem('wanwan_api_key', apiKey);
+  localStorage.setItem('wanwan_api_config', JSON.stringify(apiConfig));
+  
+  closeModal();
+  checkApiStatus();
+  addSystemMsg('✅ 已配置：' + apiConfig.name);
+}
+
+async function checkApiStatus() {
+  if (apiConfig && apiKey) {
+    apiBadge.textContent = apiConfig.name;
+    apiBadge.className = 'badge ok';
+  } else {
+    apiBadge.textContent = '未配置';
+    apiBadge.className = 'badge fail';
+    statusText.innerHTML = '<span class="status-dot"></span>请设置 API Key';
+    statusText.className = 'error';
+  }
+}
+
+// ========== 初始化 ==========
+checkApiStatus();
+updateStatusDisplay();
+
+// 注册 Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(e => console.log('SW registration failed', e));
+}
+
+// 加载历史记录
+loadHistory();
+
+// 如果没有历史记录，显示欢迎消息
+if (history.length === 0) {
+  if (!apiConfig || !apiKey) {
+    setTimeout(() => {
+      addMsg('嗨~ 我是晚晚', false);
+      setTimeout(() => addMsg('先点下面设置一下 API Key 就能聊啦', false), 600);
+    }, 500);
+  } else {
+    setTimeout(() => addMsg('嘿~', false), 500);
+  }
+}
+</script>
+</body>
+</html>
